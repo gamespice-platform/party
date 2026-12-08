@@ -4,9 +4,25 @@ Parties for a Godot 4 game: people who play together. A party is tracked from th
 
 > A GameSpice addon under the MIT licence, built with Claude Code. It carries a headless test suite you can run from the example scene. The games in [Zee's Games](https://zeesgames.com) are built on the GameSpice addons and run on live servers, which is where addons like this one get exercised.
 
-## Install
+## What it does
+
+| Feature | State |
+| --- | --- |
+| Party tracked from the lobby to the game server | Works |
+| Website backend (`GSPartyBackendApp`) | Works |
+| Local backend for LAN, offline builds and tests (`GSPartyBackendLocal`) | Works |
+| Members join a server together | Works |
+| Book a server for a party and keep its seats | Works |
+| Website's refusal reason keys passed through in `GSError.detail` | Works |
+
+## Install / Getting started
 
 Copy `addons/gs_party/` and gs-core's `addons/gs_core/` into your project and enable gs-party under **Project > Project Settings > Plugins**. gs-auth's client and gs-server's admission check are used when present but never required.
+
+```bash
+git clone https://github.com/gamespice-platform/party
+cp -r party/addons/gs_party your-project/addons/   # then enable the plugin; copy gs_core too
+```
 
 ## Backends
 
