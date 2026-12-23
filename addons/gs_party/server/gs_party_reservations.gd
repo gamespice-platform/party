@@ -38,6 +38,9 @@ const SERVICE := &"gs_party_reservations"
 ## The seam GameSpice Server asks. GameSpice Moderation and GameSpice Server Security publish the same name.
 const BAN_SOURCE := &"gs_ban_source"
 
+## Starts the id of a booking made here with [method book], which the site knows nothing about.
+const LOCAL_PREFIX := "local-"
+
 signal reservation_started(reservation: GSPartyReservation, party: GSParty)
 signal reservation_ending(reservation: GSPartyReservation, seconds_left: int)
 ## [param reason]: "expired", "released", "empty", "cancelled".
@@ -80,7 +83,9 @@ var current: GSPartyReservation = null
 ## The party it is for, as last fetched.
 var party: GSParty = null
 
-var _arrived: Dictionary = {}
+## Everybody here now by uid, member or not: a booking can start with its party already on
+## the server, and nobody arrives a second time.
+var _here: Dictionary = {}
 var _warned: bool = false
 var _empty_since: int = 0
 var _since_sync: float = 0.0
@@ -190,28 +195,38 @@ func seats_owed(now: int) -> int:
 		return 0
 	var owed := 0
 	for uid in party.server_uids():
-		if not _arrived.has(uid):
+		if not _here.has(uid):
 			owed += 1
 	return owed
 
 
 # --- What the game tells it --------------------------------------------------
 
-## A session was admitted. The game calls this from its join handler.
+## A session was admitted. The game calls this from its join handler, for everybody and
+## whether or not a booking is in force.
 func note_arrival(uid: String) -> void:
+	_here[uid] = true
 	if is_member(uid):
-		_arrived[uid] = true
 		_empty_since = 0
 
 
+## A session left. Only the last member going starts the abandoned clock: a stranger leaving
+## says nothing about a party that is still on its way.
 func note_departure(uid: String) -> void:
-	_arrived.erase(uid)
-	if current != null and _arrived.is_empty() and _empty_since == 0:
+	var was_here := _here.erase(uid)
+	if was_here and is_member(uid) and arrived_count() == 0 and _empty_since == 0:
 		_empty_since = _now()
 
 
+## Members of the booked party who are here.
 func arrived_count() -> int:
-	return _arrived.size()
+	if party == null:
+		return 0
+	var count := 0
+	for uid in party.server_uids():
+		if _here.has(uid):
+			count += 1
+	return count
 
 
 # --- Where bookings come from ------------------------------------------------
@@ -230,7 +245,7 @@ func book(p: GSParty, minutes: int, want_private: bool) -> GSResult:
 		return granted
 	var g: Dictionary = granted.value
 	var r := GSPartyReservation.new()
-	r.id = "local-%d" % now
+	r.id = LOCAL_PREFIX + str(now)
 	r.server_id = server_id
 	r.party_id = p.id
 	r.is_private = bool(g["private"])
@@ -252,7 +267,6 @@ func apply(r: GSPartyReservation, p: GSParty) -> void:
 	current = r
 	party = p
 	if is_new:
-		_arrived.clear()
 		_warned = false
 		_empty_since = 0
 		GSLog.info(CHANNEL, "booked for a party", {
@@ -273,7 +287,9 @@ func sync() -> GSResult:
 		# Keep the booking we have. A backbone outage must not open a private server.
 		return got
 	if got.value == null:
-		apply(null, null)
+		# "Not booked" is about the site's bookings, so it does not end one made here.
+		if current == null or not current.id.begins_with(LOCAL_PREFIX):
+			apply(null, null)
 		return got
 	var d: Dictionary = got.value
 	var booking := d.get("reservation") as GSPartyReservation
@@ -354,7 +370,6 @@ func _end(reason: String) -> void:
 	var r := current
 	current = null
 	party = null
-	_arrived.clear()
 	_empty_since = 0
 	GSLog.info(CHANNEL, "booking over", {"party": r.party_id, "reason": reason})
 	reservation_ended.emit(r, reason)
@@ -367,7 +382,7 @@ func describe_lines() -> PackedStringArray:
 	else:
 		out.append(current.describe(_now()))
 		out.append("  %d of %d members here, %d seats held, %d refused" % [
-			_arrived.size(), party.size() if party != null else 0, seats_owed(_now()), _refusals,
+			arrived_count(), party.size() if party != null else 0, seats_owed(_now()), _refusals,
 		])
 	out.append_array(policy.describe_lines() if policy != null else PackedStringArray())
 	return out

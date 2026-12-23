@@ -16,7 +16,7 @@ extends Node
 ## [/codeblock]
 
 const SECTIONS := 9
-const CHECKS := 140
+const CHECKS := 143
 
 var _passed := 0
 var _failed := 0
@@ -517,6 +517,30 @@ func _test_booking_syncs(gate: GSPartyReservations, lead: GSPartyBackendLocal, p
 	gate.fetch_fn = func() -> GSResult: return GSResult.fail(GSError.CODE_NETWORK, "down")
 	await gate.sync()
 	_check(gate.current != null, "a backbone that cannot be reached leaves the booking in force")
+	await _test_booking_presence(gate)
+
+
+## Who is here is tracked whether or not a booking is on, and a console booking is the server's own.
+func _test_booking_presence(gate: GSPartyReservations) -> void:
+	gate.release("released")
+	gate.note_arrival("backbone:here")
+	gate.note_arrival("backbone:stranger")
+	var booking := GSPartyReservation.new()
+	booking.id = GSPartyReservations.LOCAL_PREFIX + "presence"
+	booking.status = GSPartyReservation.Status.ACTIVE
+	booking.starts_at = _now[0]
+	booking.ends_at = _now[0] + 3600
+	gate.apply(booking, _party("presence", ["here", "late"]))
+	_check(gate.seats_owed(_now[0]) == 1, "a member already on the server when a booking starts holds no seat")
+	gate.fetch_fn = func() -> GSResult: return GSResult.success(null)
+	await gate.sync()
+	_check(gate.current == booking, "the site having no booking does not end one made here")
+	gate.note_departure("backbone:here")
+	gate.note_arrival("backbone:here")
+	gate.note_departure("backbone:stranger")
+	_now[0] += int(gate.config.release_when_empty_sec) + 1
+	gate.tick()
+	_check(gate.current == booking, "a stranger leaving does not start the abandoned clock")
 
 
 # --- 8 ----------------------------------------------------------------------

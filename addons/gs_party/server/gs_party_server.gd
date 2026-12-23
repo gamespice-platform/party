@@ -31,6 +31,9 @@ extends Node
 const CHANNEL := "party.server"
 const SERVICE := &"gs_party_server"
 
+## The most players the site takes in one report, and in one party.
+const MAX_PLAYERS := 256
+
 signal party_tracked(party: GSParty)
 signal party_untracked(party_id: String)
 signal report_failed(what: String, error: GSError)
@@ -206,7 +209,7 @@ func match_ended(results: Array, map_name: String = "", game_mode: String = "") 
 func create_party(party_name: String, max_users: int = 8, type: String = "PUBLIC") -> GSResult:
 	if type != "PUBLIC" and type != "FRIENDS":
 		return GSResult.fail(GSError.CODE_INVALID, "A server may only create PUBLIC or FRIENDS parties.", type)
-	var res := await _post("party/create", {"name": party_name, "maxUsers": clampi(max_users, 2, 256), "type": type})
+	var res := await _post("party/create", {"name": party_name, "maxUsers": clampi(max_users, 2, MAX_PLAYERS), "type": type})
 	if not res.ok:
 		return res
 	var id := str((res.value as Dictionary).get("partyId", ""))
@@ -258,6 +261,8 @@ func _match(event: String, map_name: String, game_mode: String, rows: Array) -> 
 		if d.has("place"):
 			w["place"] = int(d["place"])
 		players.append(w)
+		if players.size() >= MAX_PLAYERS:
+			break
 	var last := GSResult.success(null)
 	for id in parties.keys():
 		var body := {"partyId": str(id), "event": event, "players": players}
@@ -285,7 +290,7 @@ func _players() -> Array:
 			# and a single empty name refused the WHOLE `party/state` report.
 			if not wired.is_empty():
 				out.append(wired)
-		if out.size() >= 256:
+		if out.size() >= MAX_PLAYERS:
 			# The site takes 256 per report. A bigger server reports its first 256 rather
 			# than having every report refused.
 			break
