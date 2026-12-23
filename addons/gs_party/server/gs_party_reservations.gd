@@ -72,6 +72,10 @@ var bypass_fn: Callable = Callable()
 ## or null. See [method use_backbone] and [method use_hub].
 var fetch_fn: Callable = Callable()
 
+## [code]func(reservation_id: String) -> GSResult[/code] (awaited): tells whoever keeps the bookings that
+## this server gave one up early, so the party may book again. Never called for a booking made here.
+var release_fn: Callable = Callable()
+
 ## Unix seconds. The suite replaces it.
 var now_fn: Callable = func() -> int: return int(Time.get_unix_time_from_system())
 
@@ -312,6 +316,9 @@ func use_backbone(client: Object) -> void:
 		if not res.ok:
 			return res
 		return GSPartyReservations.parse_backbone(res.value)
+	if client.has_method("post_integration"):  # perf-lint: allow dynamic_call once, at setup
+		release_fn = func(id: String) -> GSResult:
+			return await client.call("post_integration", "party/reservation/release", {"reservationId": id})  # perf-lint: allow all one request per booking given up
 
 
 ## Fetches bookings from an in-process hub, as server [member server_id].
@@ -362,8 +369,19 @@ func tick() -> void:
 
 func release(reason: String = "released") -> void:
 	if current != null:
-		_given_up_id = current.id
+		var id := current.id
+		_given_up_id = id
 		_end(reason)
+		_tell_released(id)
+
+
+## Not awaited by [method release]: the booking is over here whatever the answer.
+func _tell_released(id: String) -> void:
+	if not release_fn.is_valid() or id.is_empty() or id.begins_with(LOCAL_PREFIX):
+		return
+	var told: GSResult = await release_fn.call(id)  # perf-lint: allow dynamic_call once per booking given up
+	if told != null and not told.ok:
+		GSLog.warn(CHANNEL, "the site was not told a booking was given up", {"id": id, "why": told.error.message})  # perf-lint: allow alloc only when the site did not answer
 
 
 func _end(reason: String) -> void:

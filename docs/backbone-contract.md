@@ -42,6 +42,10 @@ The booking this server is under right now, and who it is for. The server is the
 
 **Why members carry `userId`:** a GameSpice Server session's uid after GameSpice Auth is `backbone:<userId>`. Matching on display names would let a stranger in by calling themselves the host.
 
+### `POST /api/integration/v1/party/reservation/release`: scope `PARTY_WRITE`, server-scoped credential
+
+Body `{ "reservationId": "88" }`. The server gave the booking up before its end (abandoned, or released from the console), so the party may book again. Answers `{ ok: true, released }` (`released: false` when it was already over), 404 for another server's booking, 409 for one still `PENDING`. `use_backbone` posts it once per release; a failure is logged and the booking stays given up on this server.
+
 ## The player's half
 
 Under `/api/app/v1`, authenticated by the player's app token (`Authorization: Bearer <AppToken>`), in the app API's envelope: `{ ok: true, data }` or `{ ok: false, code, message, retryAfter? }` (`src/types/app-api/contract.ts`). For a refusal, `code` is the site's i18n key — `party.join.deny.full` — exactly as the tRPC procedures already throw it. Each route allows `GAME` tokens (`HandleAppGameAction` sets `allowGame`), because that is the token a game holds. **A `GAME` credential reaches only its own app's parties** (`AssertPartyInGameApp` in `src/lib/party/app-view.ts`): a party in another game is refused with `party.deny.otherApp`. A device credential is bound to no app and is not narrowed.

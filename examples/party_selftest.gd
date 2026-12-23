@@ -505,8 +505,13 @@ func _test_booking_syncs(gate: GSPartyReservations, lead: GSPartyBackendLocal, p
 	gate.note_arrival("backbone:lead")
 	gate.note_departure("backbone:lead")
 	_now[0] += int(gate.config.release_when_empty_sec) + 1
+	var told: Array[String] = []
+	gate.release_fn = func(id: String) -> GSResult:
+		told.append(id)
+		return GSResult.fail(GSError.CODE_NETWORK, "down")
 	gate.tick()
 	await gate.sync()
+	_check(told.size() == 1 and told[0] == booking_id, "whoever keeps the bookings is told once that it was given up")
 	_check(gate.current == null and gate.check_admission("backbone:zed", "").ok, "a website booking its party abandoned stays released after a sync")
 	lead.cancel_reservation(booking_id)
 	_check(lead.reserve(party_id, 42, 60, true).ok, "the party may book again")
@@ -541,6 +546,18 @@ func _test_booking_presence(gate: GSPartyReservations) -> void:
 	_now[0] += int(gate.config.release_when_empty_sec) + 1
 	gate.tick()
 	_check(gate.current == booking, "a stranger leaving does not start the abandoned clock")
+	var told: Array[String] = []
+	gate.release_fn = func(id: String) -> GSResult:
+		told.append(id)
+		return GSResult.success(null)
+	gate.release()
+	_check(gate.current == null and told.is_empty(), "giving up a booking made here tells nobody")
+	var fake := FakeIntegration.new()
+	gate.use_backbone(fake)
+	booking.id = "88"
+	gate.apply(booking, _party("presence", ["here"]))
+	gate.release()
+	_check(fake.calls == [["party/reservation/release", {"reservationId": "88"}]], "the site is told of one it made")
 
 
 # --- 8 ----------------------------------------------------------------------
