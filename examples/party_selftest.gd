@@ -16,7 +16,7 @@ extends Node
 ## [/codeblock]
 
 const SECTIONS := 9
-const CHECKS := 143
+const CHECKS := 146
 
 var _passed := 0
 var _failed := 0
