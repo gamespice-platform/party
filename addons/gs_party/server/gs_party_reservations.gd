@@ -87,6 +87,10 @@ var _since_sync: float = 0.0
 var _since_tick: float = 0.0
 var _refusals: int = 0
 
+## The booking this server gave up before its end. Whoever keeps the bookings still calls it
+## active, so without this the next [method sync] would put it back.
+var _given_up_id: String = ""
+
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
@@ -272,7 +276,10 @@ func sync() -> GSResult:
 		apply(null, null)
 		return got
 	var d: Dictionary = got.value
-	apply(d.get("reservation") as GSPartyReservation, d.get("party") as GSParty)
+	var booking := d.get("reservation") as GSPartyReservation
+	if booking != null and booking.id != "" and booking.id == _given_up_id:
+		return got
+	apply(booking, d.get("party") as GSParty)
 	return got
 
 
@@ -334,11 +341,12 @@ func tick() -> void:
 		reservation_ending.emit(current, left)
 	if config.release_when_empty_sec > 0.0 and _empty_since > 0 \
 			and now - _empty_since >= int(config.release_when_empty_sec):
-		_end("empty")
+		release("empty")
 
 
 func release(reason: String = "released") -> void:
 	if current != null:
+		_given_up_id = current.id
 		_end(reason)
 
 

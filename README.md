@@ -101,7 +101,7 @@ A joining client names its party. The server fetches that party's roster and che
 | `reservation_sync_sec` | 30.0 | Seconds between asking whether this server is booked. |
 | `seat_hold_sec` | 180.0 | Seconds after a public booking starts that seats are held for members who have not arrived. 0 = no hold. |
 | `reservation_warn_sec` | 300.0 | Seconds before a booking ends to warn the people on the server. |
-| `release_when_empty_sec` | 600.0 | Seconds a booked server may sit with none of its party before the booking is released early. 0 = never. |
+| `release_when_empty_sec` | 600.0 | Seconds a booked server may sit with none of its party before the booking is released early. 0 = never. The website's copy runs to its own end; this server stops enforcing it. |
 
 ## The website routes
 

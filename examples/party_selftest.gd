@@ -16,7 +16,7 @@ extends Node
 ## [/codeblock]
 
 const SECTIONS := 9
-const CHECKS := 137
+const CHECKS := 140
 
 var _passed := 0
 var _failed := 0
@@ -473,6 +473,7 @@ func _test_reservations() -> void:
 	var hub_pol := GSPartyReservePolicy.new()
 	hub_pol.enabled = true
 	hub_pol.lobbies = GSPartyReservePolicy.Lobbies.PRIVATE_ONLY
+	hub_pol.cooldown_minutes = 0
 	hub.add_server(42, "Scrim", "dot://scrim", hub_pol)
 	var lead := hub.as_user("lead")
 	var sp: GSParty = lead.create({}).value
@@ -485,11 +486,7 @@ func _test_reservations() -> void:
 	_check(synced.ok and gate.current != null and gate.party.has_member("mate"), "the game server learns the booking and who it is for")
 	_check(not gate.check_admission("backbone:zed", "").ok, "and keeps the stranger out")
 
-	# An outage must not open a private server.
-	gate.fetch_fn = func() -> GSResult: return GSResult.fail(GSError.CODE_NETWORK, "down")
-	await gate.sync()
-	_check(gate.current != null, "a backbone that cannot be reached leaves the booking in force")
-
+	await _test_booking_syncs(gate, lead, sp.id, (r.value as GSPartyReservation).id)
 	var parsed := GSPartyReservations.parse_backbone({"ok": true, "reservation": {
 		"id": "88", "partyId": "4471", "serverId": 4821, "status": "ACTIVE", "private": true,
 		"startsAt": "2026-09-23T20:00:00.000Z", "endsAt": "2026-09-23T22:00:00.000Z",
@@ -501,6 +498,25 @@ func _test_reservations() -> void:
 	await get_tree().process_frame
 	_check(GSRegistry.get_service(&"gs_ban_source") == bans, "removing it hands the seam back to the ban list")
 	GSRegistry.unregister_instance(&"gs_ban_source", bans)
+
+
+func _test_booking_syncs(gate: GSPartyReservations, lead: GSPartyBackendLocal, party_id: String, booking_id: String) -> void:
+	# The site still calls an abandoned booking active, so the next sync must not restore it.
+	gate.note_arrival("backbone:lead")
+	gate.note_departure("backbone:lead")
+	_now[0] += int(gate.config.release_when_empty_sec) + 1
+	gate.tick()
+	await gate.sync()
+	_check(gate.current == null and gate.check_admission("backbone:zed", "").ok, "a website booking its party abandoned stays released after a sync")
+	lead.cancel_reservation(booking_id)
+	_check(lead.reserve(party_id, 42, 60, true).ok, "the party may book again")
+	await gate.sync()
+	_check(gate.current != null, "and the new booking is enforced")
+
+	# An outage must not open a private server.
+	gate.fetch_fn = func() -> GSResult: return GSResult.fail(GSError.CODE_NETWORK, "down")
+	await gate.sync()
+	_check(gate.current != null, "a backbone that cannot be reached leaves the booking in force")
 
 
 # --- 8 ----------------------------------------------------------------------
