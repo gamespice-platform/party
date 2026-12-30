@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to README</a></p>
+
 # Design
 
 Why gs-party is shaped the way it is. The routes are in [backbone-contract.md](backbone-contract.md); the one-line rules are in [CLAUDE.md](../CLAUDE.md).

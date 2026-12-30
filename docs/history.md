@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to README</a></p>
+
 # History
 
 What building GameSpice Party found. The lessons that still apply are in [design.md](design.md) and [backbone-contract.md](backbone-contract.md).

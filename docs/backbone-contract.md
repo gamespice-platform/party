@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to README</a></p>
+
 # The backbone contract
 
 What gs-party speaks: the game server's half under `/api/integration/v1/party/`, and the player's half under `/api/app/v1/party/`. Every route below is served by website-city `main` (checked against `src/app/api/integration/v1/party/` and `src/app/api/app/v1/party/`); whether a given site is deployed with it cannot be known from here. Every player-side route and the reservation route are thin wrappers over a function the site already had, using that function's own input names, so a contract change starts on the site.

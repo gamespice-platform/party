@@ -129,6 +129,12 @@ No shipped game uses it yet; the example scene (`party_selftest`) shows it.
 
 The whole collection is at [zeesgames.com](https://zeesgames.com).
 
+## Documentation
+
+- [`docs/backbone-contract.md`](docs/backbone-contract.md): What gs-party speaks: the game server's half under /api/integration/v1/party/, and the player's half under /api/app/v1/party/.
+- [`docs/design.md`](docs/design.md): Why gs-party is shaped the way it is.
+- [`docs/history.md`](docs/history.md): What building GameSpice Party found.
+
 ## Status
 
 GameSpice is still a big work in progress and in active development. A lot of it works, but it is not ready yet.
