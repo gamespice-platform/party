@@ -154,7 +154,7 @@ func groups(uids: PackedStringArray) -> Array:
 
 ## The whole picture, to every tracked party. [code]party/state[/code].
 func report_state(map_name: String = "", game_mode: String = "") -> GSResult:
-	var players := _players()
+	var players := wire_players(_roster(), false)
 	var last := GSResult.success(0)
 	for id in parties.keys():
 		var body := {"partyId": str(id), "players": players}
@@ -181,7 +181,7 @@ func player_left(player: Dictionary) -> void:
 
 ## A round began. [code]party/match[/code] with [code]event: start[/code].
 func match_started(map_name: String = "", game_mode: String = "") -> GSResult:
-	return await _match("start", map_name, game_mode, _players())
+	return await _match("start", map_name, game_mode, _roster())
 
 
 ## A round finished. [param results] is the player list with a [code]place[/code] on each.
@@ -222,9 +222,10 @@ func describe_lines() -> PackedStringArray:
 # --- Plumbing ------------------------------------------------------------------
 
 func _session(event: String, player: Dictionary) -> void:
-	var row := _wire_player(player)
-	if row.is_empty():
+	var rows := wire_players([player], false)
+	if rows.is_empty():
 		return
+	var row: Dictionary = rows[0]
 	var targets := PackedStringArray()
 	var uid := str(player.get("uid", ""))
 	var pid := party_of(uid)
@@ -237,18 +238,14 @@ func _session(event: String, player: Dictionary) -> void:
 		await _post("party/session", {"partyId": id, "event": event, "player": row})
 
 
+## The host's player rows, as it hands them over.
+func _roster() -> Array:
+	var raw: Variant = players_fn.call() if players_fn.is_valid() else null
+	return raw if raw is Array else []
+
+
 func _match(event: String, map_name: String, game_mode: String, rows: Array) -> GSResult:
-	var players := []
-	for r in rows:
-		var d: Dictionary = r
-		var w := _wire_player(d)
-		if w.is_empty():
-			continue
-		if d.has("place"):
-			w["place"] = int(d["place"])
-		players.append(w)
-		if players.size() >= MAX_PLAYERS:
-			break
+	var players := wire_players(rows, event == "end")
 	var last := GSResult.success(null)
 	for id in parties.keys():
 		var body := {"partyId": str(id), "event": event, "players": players}
@@ -260,43 +257,6 @@ func _match(event: String, map_name: String, game_mode: String, rows: Array) -> 
 		if not res.ok:
 			last = res
 	return last
-
-
-func _players() -> Array:
-	var out := []
-	if not players_fn.is_valid():
-		return out
-	var raw: Variant = players_fn.call()
-	if not (raw is Array):
-		return out
-	for p in raw:
-		if p is Dictionary:
-			var wired := _wire_player(p as Dictionary)
-			# A player with no name is left out rather than sent: the site requires one,
-			# and a single empty name refused the WHOLE `party/state` report.
-			if not wired.is_empty():
-				out.append(wired)
-		if out.size() >= MAX_PLAYERS:
-			# The site takes 256 per report. A bigger server reports its first 256 rather
-			# than having every report refused.
-			break
-	return out
-
-
-## The site's IngestPlayer. The session uid is deliberately NOT sent: the backbone matches
-## by name and steam id, and a server that shipped uids would be handing the site's own
-## account ids back to it tagged with which server they were seen on.
-static func _wire_player(p: Dictionary) -> Dictionary:
-	var name := str(p.get("name", "")).strip_edges().substr(0, 128)
-	if name == "":
-		return {}
-	var out := {"name": name}
-	if str(p.get("steamId", "")) != "":
-		out["steamId"] = str(p["steamId"])
-	for k in ["score", "kills", "deaths", "assist", "seconds"]:
-		if p.has(k):
-			out[k] = int(p[k])
-	return out
 
 
 func _any_here(p: GSParty) -> bool:

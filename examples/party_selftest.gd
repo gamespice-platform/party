@@ -698,11 +698,12 @@ func _test_app_backend() -> void:
 	)
 
 	# A nameless player is left out of what the server reports, rather than refusing it all.
+	var wirer := GSPartyServer.new()
 	_check(
-		GSPartyServer._wire_player({"name": "  ", "steamId": "7656"}).is_empty()
-			and GSPartyServer._wire_player({"name": "Ada"}) == {"name": "Ada"},
+		wirer.wire_players([{"name": "  ", "steamId": "7656"}, {"name": "Ada"}], false) == [{"name": "Ada"}],
 		"a player with no name is left out of a report, since the site refuses a whole report for one"
 	)
+	wirer.free()
 
 	_check(not (await app.fetch("x1")).ok, "a malformed id is refused before a request is made")
 

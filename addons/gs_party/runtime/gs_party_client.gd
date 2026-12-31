@@ -73,11 +73,10 @@ func _ready() -> void:
 		config = GSPartyConfig.new()
 
 
-## How often to poll now: fast in a ready round, relaxed otherwise.
+## How often to poll now: fast in a ready round, relaxed otherwise. A hook to override; the stock
+## answer is native.
 func poll_interval() -> float:
-	if party != null and party.stage == GSParty.Stage.READY:
-		return config.ready_poll_sec
-	return config.poll_sec
+	return stock_poll_interval()
 
 
 ## Fetches the current party and applies it. Safe to call at any time; overlapping calls
@@ -156,7 +155,7 @@ func apply_snapshot(next: GSParty) -> void:
 	if prev == null:
 		joined_party.emit(next)
 	else:
-		_diff_members(prev, next)
+		diff_members(prev, next)
 		if prev.stage != next.stage:
 			stage_changed.emit(prev.stage, next.stage)
 			# Back in the lobby: the next ready round is a new one, even on the same server.
@@ -181,40 +180,6 @@ func _departure_reason(prev: GSParty, next: GSParty) -> String:
 		if m.state == GSPartyMember.State.BANNED:
 			return "banned"
 	return "left"
-
-
-func _diff_members(prev: GSParty, next: GSParty) -> void:
-	# Keyed by user id and compared as Strings. Iteration order is the roster's, which is
-	# the backbone's join order, so two clients announce the same people in the same order.
-	var before := {}
-	for m in prev.members():
-		before[m.user_id] = m
-	var after := {}
-	for m in next.members():
-		after[m.user_id] = m
-
-	for m in next.members():
-		if not before.has(m.user_id):
-			member_joined.emit(m)
-			continue
-		var old: GSPartyMember = before[m.user_id]
-		if old.role != m.role:
-			role_changed.emit(m, old.role)
-		if old.is_ready() != m.is_ready():
-			ready_changed.emit(m)
-
-	for m in prev.members():
-		if after.has(m.user_id):
-			continue
-		var reason := "left"
-		for row in next.roster:
-			if row.user_id == m.user_id:
-				match row.state:
-					GSPartyMember.State.KICKED:
-						reason = "kicked"
-					GSPartyMember.State.BANNED:
-						reason = "banned"
-		member_left.emit(m, reason)
 
 
 func _maybe_follow(p: GSParty) -> void:
