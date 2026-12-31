@@ -1,6 +1,6 @@
 [![Party - GameSpice addon](https://raw.githubusercontent.com/gamespice-platform/party/main/docs/banner.png)](https://moddingcommunity.com/a/69-gs-party)
 
-Parties for a Godot 4 game: people who play together. A party is tracked from the lobby to the game server, its members join that server together, and a server can be booked for a party and actually keep the seats for them. It works with the TMC website's party system. It needs only [GameSpice Core](https://github.com/gamespice-platform/core). Part of TMC's open source [**GameSpice**](https://gamespice.net) collection (MIT licence).
+Parties for a Godot 4.7+ game: people who play together. A party is tracked from the lobby to the game server, its members join that server together, and a server can be booked for a party and actually keep the seats for them. It works with the TMC website's party system. It needs only [GameSpice Core](https://github.com/gamespice-platform/core). Part of TMC's open source [**GameSpice**](https://gamespice.net) collection (MIT licence).
 
 > A GameSpice addon under the MIT licence, built with Claude Code. It carries a headless test suite you can run from the example scene. The games in [Zee's Games](https://zeesgames.com) are built on the GameSpice addons and run on live servers, which is where addons like this one get exercised.
 
