@@ -25,7 +25,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first, and [docs/backbone.md](../..
 | `server/gs_party_reservations.gd` | `GSPartyReservations`: booking enforcement as `gs_ban_source` |
 | `gs_party_config.gd` | `GSPartyConfig`: poll, heartbeat, state-report and reservation-sync intervals |
 | `examples/party_selftest.tscn` | the suite, no network |
-| `examples/cfg_selftest.tscn` | `party.yml` through `GSPartyConfig.load_cfg`: `cfg/addons/gs_party/`, `cfg/server/addons/gs_party/` over it, the flat `cfg/party.yml` shim (WARN once, removed 2026-12-31) |
+| `examples/cfg_selftest.tscn` | `party.yml` through `GSPartyConfig.load_cfg`: `cfg/addon/gs_party/`, `cfg/server/addon/gs_party/` over it, the flat `cfg/party.yml` shim (WARN once, removed 2026-12-31) |
 
 Paths except `examples/` are in `addons/gs_party/`.
 
