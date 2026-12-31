@@ -1,5 +1,5 @@
 class_name GSPartyReservations
-extends Node
+extends GSSimPartyNode
 
 ## A game server keeping the promise the website made when a party booked it.
 ##
@@ -126,17 +126,6 @@ func _exit_tree() -> void:
 	# not also remove the bans.
 	if previous_source != null and is_instance_valid(previous_source):
 		GSRegistry.register(BAN_SOURCE, previous_source)
-
-
-func _process(delta: float) -> void:
-	_since_tick += delta
-	_since_sync += delta
-	if _since_tick >= 1.0:
-		_since_tick = 0.0
-		tick()
-	if fetch_fn.is_valid() and _since_sync >= config.reservation_sync_sec:
-		_since_sync = 0.0
-		sync()
 
 
 # --- The seam GameSpice Server asks ------------------------------------------------
@@ -352,19 +341,7 @@ static func parse_backbone(value: Variant) -> GSResult:
 
 ## Expiry, the warning, and releasing a booking its party has abandoned.
 func tick() -> void:
-	if current == null:
-		return
-	var now := _now()
-	if now >= current.ends_at:
-		_end("expired")
-		return
-	var left := current.seconds_left(now)
-	if not _warned and config.reservation_warn_sec > 0.0 and left <= int(config.reservation_warn_sec):
-		_warned = true
-		reservation_ending.emit(current, left)
-	if config.release_when_empty_sec > 0.0 and _empty_since > 0 \
-			and now - _empty_since >= int(config.release_when_empty_sec):
-		release("empty")
+	tick_reservation()
 
 
 func release(reason: String = "released") -> void:
@@ -382,15 +359,6 @@ func _tell_released(id: String) -> void:
 	var told: GSResult = await release_fn.call(id)  # perf-lint: allow dynamic_call once per booking given up
 	if told != null and not told.ok:
 		GSLog.warn(CHANNEL, "the site was not told a booking was given up", {"id": id, "why": told.error.message})  # perf-lint: allow alloc only when the site did not answer
-
-
-func _end(reason: String) -> void:
-	var r := current
-	current = null
-	party = null
-	_empty_since = 0
-	GSLog.info(CHANNEL, "booking over", {"party": r.party_id, "reason": reason})
-	reservation_ended.emit(r, reason)
 
 
 func describe_lines() -> PackedStringArray:

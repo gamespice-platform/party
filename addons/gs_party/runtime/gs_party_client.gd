@@ -1,5 +1,5 @@
 class_name GSPartyClient
-extends Node
+extends GSSimPartyNode
 
 ## The player's party, kept current, and the thing that takes them to where it is playing.
 ##
@@ -71,19 +71,6 @@ var _busy: bool = false
 func _ready() -> void:
 	if config == null:
 		config = GSPartyConfig.new()
-
-
-func _process(delta: float) -> void:
-	if backend == null or Engine.is_editor_hint():
-		return
-	_since_poll += delta
-	_since_beat += delta
-	if party != null and _since_beat >= config.heartbeat_sec:
-		_since_beat = 0.0
-		_beat()
-	if _since_poll >= poll_interval():
-		_since_poll = 0.0
-		refresh()
 
 
 ## How often to poll now: fast in a ready round, relaxed otherwise.

@@ -1,5 +1,5 @@
 class_name GSPartyServer
-extends Node
+extends GSSimPartyNode
 
 ## The game server's side of the backbone's party tracking: who from which party is here,
 ## reported so the site records their play, their rounds and their scores.
@@ -65,20 +65,6 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	GSRegistry.unregister_instance(SERVICE, self)
-
-
-func _process(delta: float) -> void:
-	if parties.is_empty():
-		return
-	_since_state += delta
-	_since_roster += delta
-	if _since_state >= config.state_report_sec:
-		_since_state = 0.0
-		report_state()
-	if _since_roster >= config.roster_refresh_sec:
-		_since_roster = 0.0
-		for id in parties.keys():
-			refresh(str(id))
 
 
 # --- Which parties are here --------------------------------------------------
