@@ -77,7 +77,7 @@ var fetch_fn: Callable = Callable()
 var release_fn: Callable = Callable()
 
 ## Unix seconds. The suite replaces it.
-var now_fn: Callable = func() -> int: return int(Time.get_unix_time_from_system())
+var now_fn: Callable = GSSimStatic.of(&"GSSimClock", &"unix_sec")
 
 var previous_source: Object = null
 
