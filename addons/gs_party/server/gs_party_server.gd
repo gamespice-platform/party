@@ -221,6 +221,7 @@ func describe_lines() -> PackedStringArray:
 
 # --- Plumbing ------------------------------------------------------------------
 
+# hot-script: rules runs when a party changes. Per-tick work here: WRITE IT IN RUST.
 func _session(event: String, player: Dictionary) -> void:
 	var rows := wire_players([player], false)
 	if rows.is_empty():
@@ -239,6 +240,7 @@ func _session(event: String, player: Dictionary) -> void:
 
 
 ## The host's player rows, as it hands them over.
+# hot-script: rules runs when a party changes. Per-tick work here: WRITE IT IN RUST.
 func _roster() -> Array:
 	var raw: Variant = players_fn.call() if players_fn.is_valid() else null
 	return raw if raw is Array else []
