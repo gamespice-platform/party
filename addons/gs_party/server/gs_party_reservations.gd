@@ -300,19 +300,19 @@ func sync() -> GSResult:
 ## deployed with it is the operator's to know);
 ## it is specified in this repository's [code]docs/backbone-contract.md[/code].
 func use_backbone(client: Object) -> void:
-	fetch_fn = func() -> GSResult:
+	fetch_fn = func() -> GSResult:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		var res: GSResult = await client.call("get_integration", "party/reservation", {})
 		if not res.ok:
 			return res
 		return GSPartyReservations.parse_backbone(res.value)
 	if client.has_method("post_integration"):  # perf-lint: allow dynamic_call once, at setup
-		release_fn = func(id: String) -> GSResult:
+		release_fn = func(id: String) -> GSResult:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 			return await client.call("post_integration", "party/reservation/release", {"reservationId": id})  # perf-lint: allow all one request per booking given up
 
 
 ## Fetches bookings from an in-process hub, as server [member server_id].
 func use_hub(hub: GSPartyLocalHub) -> void:
-	fetch_fn = func() -> GSResult:
+	fetch_fn = func() -> GSResult:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		return hub.active_for_server(server_id)
 
 
